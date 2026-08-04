@@ -594,6 +594,7 @@ MsBootPolicyEntry (
   CHAR8                      *Parameters;
   BOOLEAN                    EnableIPv6     = TRUE;
   BOOLEAN                    AltBootRequest = FALSE;
+  BOOLEAN                    ExplicitSddBoot = FALSE;
 
   // At one time, there was a use for loading MsBootPolicy.efi as a DXE_DRIVER in addition as an application.
   // This is no longer the case.  However, if we are called without parameters, still attempt a default boot.
@@ -620,6 +621,7 @@ MsBootPolicyEntry (
       break;
     case 'S':       // "SDD"
       BootSequence = mSddBootSequence;
+      ExplicitSddBoot = TRUE;
       break;
     case 'M':      // "MS" Default of SDD->USB->PXE  , "MA" Default of USB->PXE->SDD
     default:       // Try the default boot option is the parameter is messed up
@@ -633,7 +635,16 @@ MsBootPolicyEntry (
       break;
   }
 
-  EfiBootManagerConnectAll ();     // Connect All is required for this type of boot
+  if (ExplicitSddBoot) {
+    // AppleANS has already published the internal SimpleFileSystem handle by
+    // the time this application runs.  Connecting all devices here also
+    // starts both XHCI controllers, which can interfere with the internal
+    // storage handoff on Apple Silicon.  Only connect all as a fallback when
+    // the internal handle is not already available below.
+    DEBUG ((DEBUG_INFO, "%a: deferring ConnectAll for explicit internal-storage boot\n", __FUNCTION__));
+  } else {
+    EfiBootManagerConnectAll ();     // Connect All is required for this type of boot
+  }
 
   CleanLoadOptions (LoadOptionTypeBoot);    // Insure there are no dangling BOOT#### options.
 
@@ -671,6 +682,14 @@ MsBootPolicyEntry (
         }
 
         Status = SelectAndBootDevice (&gEfiSimpleFileSystemProtocolGuid, FilterNoUSB);
+        if (ExplicitSddBoot && (Status == EFI_NOT_FOUND)) {
+          // A platform without a pre-published internal filesystem still
+          // needs the generic connection path.  Keep that fallback isolated
+          // from the normal AppleANS handoff path.
+          DEBUG ((DEBUG_WARN, "%a: internal filesystem unavailable; connecting all devices and retrying\n", __FUNCTION__));
+          EfiBootManagerConnectAll ();
+          Status = SelectAndBootDevice (&gEfiSimpleFileSystemProtocolGuid, FilterNoUSB);
+        }
         break;
       case MsBootUSB:
         GraphicStatus = SetGraphicsConsoleMode (GCM_NATIVE_RES);
