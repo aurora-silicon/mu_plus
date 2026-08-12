@@ -115,6 +115,14 @@
   # LowResolutionInternalShell - If true, set the graphics console to a lower resolution (800x640 for example), if false, don't do anything
   gPcBdsPkgTokenSpaceGuid.PcdLowResolutionInternalShell|TRUE|BOOLEAN|0x4000012E
 
+  # ForceWindowsBootManager - When TRUE, the MsBootPolicy fixed-disk (HDD) boot
+  # sequence element boots \EFI\Microsoft\Boot\bootmgfw.efi from an internal
+  # filesystem exclusively, skipping any filesystem that lacks it, and never
+  # falls back to the UEFI removable-media default (\EFI\BOOT\BOOT<arch>.EFI).
+  # This keeps another OS's fallback loader (e.g. a Linux shim on a dual-boot
+  # ESP) from being selected ahead of Windows. FALSE preserves stock behavior.
+  gPcBdsPkgTokenSpaceGuid.PcdForceWindowsBootManager|FALSE|BOOLEAN|0x40000131
+
   # Display Memory Map in the debug log
   gPcBdsPkgTokenSpaceGuid.PcdEnableMemMapOutput|0x0|UINT8|0x4000011D
 # gPcBdsPkgTokenSpaceGuid.PcdEnableMemMapTypes|0x0600|UINT32|0x4000011E  #// Only display ACPI types

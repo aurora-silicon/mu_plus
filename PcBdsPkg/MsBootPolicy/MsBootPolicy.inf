@@ -41,6 +41,7 @@
   UefiLib
   BaseMemoryLib
   DebugLib
+  PcdLib
   PrintLib
   MsBootPolicyLib
   UefiBootManagerLib
@@ -61,4 +62,5 @@
 [FeaturePcd]
 
 [Pcd]
+  gPcBdsPkgTokenSpaceGuid.PcdForceWindowsBootManager
 
